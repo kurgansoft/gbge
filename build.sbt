@@ -3,7 +3,7 @@ ThisBuild / scalaVersion := "3.9.0"
 ThisBuild / organization := "com.github.kurgansoft"
 
 val zioVersion = "2.1.27"
-val sttpVersion = "4.1.1"
+val sttpVersion = "4.1.3"
 
 lazy val common = crossProject(JSPlatform, JVMPlatform).in(file("common")).
   settings(
@@ -31,7 +31,7 @@ lazy val backend = project.in(file("backend")).settings(
   ),
 ).dependsOn(common.jvm)
 
-val uiGlueCommitHash: String = "59ad8414ba2910d574eca9dac430a1546f43c409"
+val uiGlueCommitHash: String = "04cc09e083ed1309ba67fe2fdeac90d89dc48fee"
 
 lazy val ui = project.in(file("ui")).settings(
   name := "ui",
