@@ -1,18 +1,24 @@
 ThisBuild / version := "0.3.0"
-ThisBuild / scalaVersion := "3.9.0"
+ThisBuild / scalaVersion := "3.10.0"
 ThisBuild / organization := "com.github.kurgansoft"
 
-val zioVersion = "2.1.27"
-val sttpVersion = "4.1.3"
+val zioVersion = "2.1.28"
+val zioBlocksVersion = "0.0.58"
+val sttpVersion = "4.1.6"
 
 lazy val common = crossProject(JSPlatform, JVMPlatform).in(file("common")).
   settings(
     name := "common",
     scalacOptions ++= Seq("-experimental"),
+    dependencyUpdatesFilter -= moduleFilter(
+      organization = "dev.zio",
+      name = "zio-blocks-next*",
+      revision = "0.017"
+    ),
     libraryDependencies ++= Seq(
       "dev.zio" %%% "zio" % zioVersion,
       "dev.zio" %%% "zio-test" % zioVersion % Test,
-      "dev.zio" %%% "zio-blocks-next-schema" % "0.0.56",
+      "dev.zio" %%% "zio-blocks-next-schema" % zioBlocksVersion,
       "com.softwaremill.sttp.client4" %%% "zio" % sttpVersion,
       "com.lihaoyi" %%% "pprint" % "0.9.6"
     )
@@ -25,13 +31,13 @@ lazy val backend = project.in(file("backend")).settings(
   name := "backend",
   scalacOptions ++= Seq("-experimental"),
   libraryDependencies ++= Seq(
-    "dev.zio" %% "zio-http" % "3.11.6",
+    "dev.zio" %% "zio-http" % "3.12.0",
     "com.lihaoyi" %% "os-lib" % "0.11.10",
     "dev.zio" %% "zio-mock" % "1.0.0-RC12"
   ),
 ).dependsOn(common.jvm)
 
-val uiGlueCommitHash: String = "04cc09e083ed1309ba67fe2fdeac90d89dc48fee"
+val uiGlueCommitHash: String = "4fc255c2452594e18871fb3902ec199fde0ff840"
 
 lazy val ui = project.in(file("ui")).settings(
   name := "ui",
