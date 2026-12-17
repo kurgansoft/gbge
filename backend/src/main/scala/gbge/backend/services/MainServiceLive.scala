@@ -9,6 +9,7 @@ import zio.{IO, ZEnvironment, ZIO, ZLayer}
 case class MainServiceLive(
     tokenGenerator: TokenGenerator,
     stateManager: StateManager,
+    botService: BotService,
     games: Seq[BackendGameProps[?, ?, ?]],
     maxNoOfPlayers: Int = 12
 ) extends MainService {
@@ -19,14 +20,16 @@ case class MainServiceLive(
     (updatedUniverse, effect) = pair
     playerId = updatedUniverse.candidate.get.id
 
-    action <- effect.provideEnvironment(ZEnvironment(tokenGenerator))
+    action <- effect.provideEnvironment(
+      ZEnvironment(tokenGenerator).add(botService)
+    )
     provideTokenAction = action.head.asInstanceOf[ProvideToken]
 
     pair <- stateManager
       .update(provideTokenAction, None)
       .provideEnvironment(ZEnvironment(tokenGenerator))
     (updatedUniverse, _) = pair
-    token = updatedUniverse.players
+    token = updatedUniverse.humanPlayers
       .find(pair => pair._2.id == playerId)
       .map(_._1)
       .get
@@ -37,7 +40,9 @@ case class MainServiceLive(
       for {
         pair <- stateManager.update(currentAction, Some(userId))
         (_, effect) = pair
-        nextAction <- effect.provideEnvironment(ZEnvironment(tokenGenerator))
+        nextAction <- effect.provideEnvironment(
+          ZEnvironment(tokenGenerator, botService)
+        )
         _ <- nextAction match {
           case Some(action) => process(action)
           case None         => ZIO.unit
@@ -49,14 +54,15 @@ case class MainServiceLive(
 
 object MainServiceLive {
   val layer: ZLayer[
-    TokenGenerator & StateManager & Seq[BackendGameProps[?, ?, ?]],
+    TokenGenerator & StateManager & BotService & Seq[BackendGameProps[?, ?, ?]],
     Nothing,
     MainService
   ] = ZLayer {
     for {
       tokenGenerator <- ZIO.service[TokenGenerator]
       stateManager <- ZIO.service[StateManager]
+      botService <- ZIO.service[BotService]
       games <- ZIO.service[Seq[BackendGameProps[?, ?, ?]]]
-    } yield MainServiceLive(tokenGenerator, stateManager, games)
+    } yield MainServiceLive(tokenGenerator, stateManager, botService, games)
   }
 }

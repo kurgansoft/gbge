@@ -5,7 +5,7 @@ import gbge.backend.services.state_manager.{
   TimeMachine,
   TimeMachineStateManager
 }
-import zio.ZIO
+import zio.{ZIO, ZIOAspect}
 import zio.http.Route
 
 object TMRoutes {
@@ -91,12 +91,13 @@ object TMRoutes {
       val now = Calendar.getInstance().getTime
       val dateAsString = dateFormat.format(now)
       val fileName = dateAsString + ".dat"
-      for {
+      (for {
         stateManager <- ZIO.service[TimeMachine]
         actionStackInTransit <- stateManager.actionsAndInvokers
+        _ <- ZIO.log("starting to write action stack to disk...")
         _ = os.write.over(os.pwd / fileName, actionStackInTransit.encode.print)
-        _ <- ZIO.log(s"saving current stack: [$actionStackInTransit]")
-      } yield ()
+        _ <- ZIO.log("action stack is saved to disk...")
+      } yield ()) @@ ZIOAspect.annotated("fileName", fileName)
     })
 
 }

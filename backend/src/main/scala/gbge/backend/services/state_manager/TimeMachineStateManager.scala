@@ -2,7 +2,7 @@ package gbge.backend.services.state_manager
 
 import gbge.backend.{BackendGameProps, Failure}
 import gbge.backend.models.Universe
-import gbge.backend.services.TokenGenerator
+import gbge.backend.services.{BotService, TokenGenerator}
 import gbge.shared.actions.Action
 import gbge.shared.tm.ActionStackInTransit
 import zio.{IO, Ref, ZIO, ZLayer}
@@ -14,11 +14,15 @@ case class TimeMachineStateManager(
   override def update(
       action: Action,
       playerId: Option[Int]
-  ): IO[Failure, (Universe, ZIO[TokenGenerator, Nothing, Option[Action]])] =
+  ): IO[
+    Failure,
+    (Universe, ZIO[TokenGenerator & BotService, Nothing, Option[Action]])
+  ] =
     for {
-      effectRef <- Ref.make[ZIO[TokenGenerator, Nothing, Option[Action]]](
-        ZIO.none
-      )
+      effectRef <- Ref
+        .make[ZIO[TokenGenerator & BotService, Nothing, Option[Action]]](
+          ZIO.none
+        )
       updatedTimeMachineContent <- subscriptionRef.updateAndGetZIO(
         tmContent => {
           tmContent.reduce(action, playerId) match

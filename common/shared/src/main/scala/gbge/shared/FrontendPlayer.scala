@@ -7,18 +7,22 @@ case class FrontendPlayer(
     id: Int,
     name: String,
     isAdmin: Boolean,
-    role: Option[Int] = None
-)
+    role: Option[Int] = None,
+    isBot: Boolean = false,
+    strategyNumber: Option[Int] = None
+) {
+  def displayName: String = if (isBot) s"$name (bot)" else name
+}
 
 object FrontendPlayer {
   val codec: JsonCodec[FrontendPlayer] = Schema.derived.jsonCodec
 
   def getNameOfPlayerWithRole(
       roleNumber: Int
-  )(implicit players: List[FrontendPlayer]): String = {
+  )(implicit players: List[Player]): String = {
     players
       .find(_.role.contains(roleNumber))
-      .map(_.name)
+      .map(_.displayName)
       .getOrElse(MISSING_PLAYERS_NAME)
   }
 

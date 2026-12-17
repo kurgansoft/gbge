@@ -1,9 +1,17 @@
 package gbge.backend.models
 
 import gbge.backend.*
-import gbge.backend.services.TokenGenerator
-import gbge.shared.{FrontendGame, FrontendUniverse, GameRole}
+import gbge.backend.models.Universe.MAX_PLAYER_NUMBER
+import gbge.backend.services.{BotService, TokenGenerator}
 import gbge.shared.actions.*
+import gbge.shared.{
+  AbstractUniverse,
+  Bot,
+  FrontendGame,
+  FrontendUniverse,
+  HumanPlayer,
+  Player
+}
 import zio.{IO, ZIO}
 
 import scala.language.implicitConversions
@@ -14,10 +22,17 @@ case class Universe(
     supportedGames: Seq[BackendGameProps[?, ?, ?]],
     selectedGame: Option[Int] = None,
     game: Option[BackendGame[?, ?, ?]] = None,
-    players: Map[Token, Player] = Map.empty,
-    candidate: Option[Player] = None,
+    humanPlayers: Map[Token, HumanPlayer] = Map.empty,
+    bots: List[Bot] = List.empty,
+    candidate: Option[HumanPlayer] = None,
     nextPlayerId: Int = 1
-) {
+) extends AbstractUniverse {
+
+  override val playersAndBots: List[Player] =
+    (humanPlayers.values ++ bots).toList
+      .sortBy(_.id)
+
+  val totalNoOfPlayers: Int = playersAndBots.size
 
   implicit def conversion1(
       universe: Universe
@@ -30,7 +45,7 @@ case class Universe(
 
   def reduce(action: Action, playerId: Option[Int] = None): Either[
     Failure,
-    (Universe, ZIO[TokenGenerator, Nothing, Option[Action]])
+    (Universe, ZIO[TokenGenerator & BotService, Nothing, Option[Action]])
   ] = {
     val player: Option[Player] = playerId.flatMap(id => getPlayerFromId(id))
     action match {
@@ -58,26 +73,26 @@ case class Universe(
     candidate match
       case Some(_) => Left(GeneralFailure("join is already in progress"))
       case None    =>
-        if (players.isEmpty)
+        if (humanPlayers.isEmpty)
           Right(
             (
               this.copy(candidate =
-                Some(Player(nextPlayerId, name, isAdmin = true))
+                Some(HumanPlayer(nextPlayerId, name, isAdmin = true))
               ),
               ZIO
                 .serviceWithZIO[TokenGenerator](_.generateToken)
                 .map(token => Some(ProvideToken(token)))
             )
           )
-        else if (players.size < Universe.MAX_PLAYER_NUMBER) {
-          if (players.exists(_._2.name.equalsIgnoreCase(name)))
+        else if (totalNoOfPlayers < Universe.MAX_PLAYER_NUMBER) {
+          if (humanPlayers.exists(_._2.name.equalsIgnoreCase(name)))
             Left(
               GeneralFailure("A player with a similar name has already joined.")
             )
           else {
             Right(
               (
-                this.copy(candidate = Some(Player(nextPlayerId, name))),
+                this.copy(candidate = Some(HumanPlayer(nextPlayerId, name))),
                 ZIO
                   .serviceWithZIO[TokenGenerator](_.generateToken)
                   .map(token => Some(ProvideToken(token)))
@@ -86,7 +101,7 @@ case class Universe(
           }
         } else
           Left(
-            GeneralFailure("A player with a similar name has already joined.")
+            GeneralFailure("The room is already full.")
           )
   }
 
@@ -97,13 +112,13 @@ case class Universe(
       case Some(c) =>
         this.copy(
           candidate = None,
-          players = players + (token -> c),
+          humanPlayers = humanPlayers + (token -> c),
           nextPlayerId = nextPlayerId + 1
         )
   }
 
   private def getPlayerFromId(id: Int): Option[Player] = {
-    players.values.find(_.id == id)
+    humanPlayers.values.find(_.id == id).orElse(bots.find(_.id == id))
   }
 
   @unchecked
@@ -113,19 +128,24 @@ case class Universe(
   ): Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
     if (player.isAdmin || player.id == playerId) {
       val invoker: Option[(String, Player)] =
-        players.find(pair => pair._2.id == playerId)
+        humanPlayers.find(pair => pair._2.id == playerId)
       invoker match {
         case Some((tokenOfPlayerToKick, player)) if !player.isAdmin =>
-          this.copy(players = players - tokenOfPlayerToKick)
+          this.copy(humanPlayers = humanPlayers - tokenOfPlayerToKick)
         case Some((tokenOfPlayerToKick, player)) if player.isAdmin =>
-          val temp = this.copy(players = players - tokenOfPlayerToKick)
-          if (temp.players.isEmpty) temp
+          val temp =
+            this.copy(humanPlayers = humanPlayers - tokenOfPlayerToKick)
+          if (temp.humanPlayers.isEmpty) temp
           else
-            val newAdmin = temp.players.minBy(_._2.id)
-            temp.copy(players = temp.players.updatedWith(newAdmin._1)({
-              case Some(player) => Some(player.copy(isAdmin = true))
-              case None         => None
-            }))
+            val newAdmin = temp.humanPlayers.minBy(_._2.id)
+            temp.copy(humanPlayers =
+              temp.humanPlayers.updatedWith(newAdmin._1)({
+                case Some(player) => Some(player.copy(isAdmin = true))
+                case None         => None
+              })
+            )
+        case None if bots.exists(_.id == playerId) =>
+          this.copy(bots = bots.filterNot(_.id == playerId))
         case None => GeneralFailure(s"no player with id [$playerId]")
       }
     } else {
@@ -138,7 +158,7 @@ case class Universe(
       player: Player
   ): Either[
     Failure,
-    (Universe, ZIO[TokenGenerator, Nothing, Option[Action]])
+    (Universe, ZIO[TokenGenerator & BotService, Nothing, Option[Action]])
   ] = {
     if (!player.isAdmin) {
       UnauthorizedFailure(
@@ -146,21 +166,29 @@ case class Universe(
       )
     } else {
       adminAction match {
-        case SelectGame(gameNumber)             => reduceSelect(gameNumber)
-        case UnselectGame                       => reduceUnselectGame()
-        case CancelGame                         => reduceCancel()
-        case Start                              => reduceStart(player)
+        case SelectGame(gameNumber)               => reduceSelect(gameNumber)
+        case UnselectGame                         => reduceUnselectGame()
+        case CancelGame                           => reduceCancel()
+        case Start                                => reduceStart(player)
+        case AddBot                               => reduceAddBot()
+        case AddStrategyToBot(id, strategyNumber) =>
+          reduceAddStrategyToBot(id, strategyNumber)
+        case RemoveStrategyFromBot(id) => reduceRemoveStrategyFromBot(id)
+        case LaunchBot(id)             => reduceLaunchBot(id)
         case DelegateAdminRole(idOfTheNewAdmin) =>
           if (
-            players.values.find(_.isAdmin).map(_.id).contains(idOfTheNewAdmin)
+            humanPlayers.values
+              .find(_.isAdmin)
+              .map(_.id)
+              .contains(idOfTheNewAdmin)
           ) {
             GeneralFailure(
               "You cannot delegate the admin role to yourself, since you are the admin already."
             )
-          } else if (!players.exists(_._2.id == idOfTheNewAdmin)) {
+          } else if (!humanPlayers.exists(_._2.id == idOfTheNewAdmin)) {
             GeneralFailure(s"There is no player with id #$idOfTheNewAdmin.")
           } else {
-            this.copy(players = players.map(player => {
+            this.copy(humanPlayers = humanPlayers.map(player => {
               if (player._2.isAdmin) {
                 val p = player._2
                 val p2 = p.copy(isAdmin = false)
@@ -215,13 +243,16 @@ case class Universe(
   private def reduceUnassignRole(
       role: Int
   ): Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
-    this.copy(players = players.map(p => {
-      if (p._2.role.contains(role)) {
-        p._1 -> p._2.copy(role = None)
-      } else {
-        p
-      }
-    }))
+    this.copy(
+      humanPlayers = humanPlayers.map(p =>
+        p._1 -> p._2.copy(role =
+          if (p._2.role.contains(role)) None else p._2.role
+        )
+      ),
+      bots = bots.map(bot =>
+        bot.copy(role = if (bot.role.contains(role)) None else bot.role)
+      )
+    )
 
   }
 
@@ -230,7 +261,12 @@ case class Universe(
   ): Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
     if (game.isEmpty)
       if (gameNumber >= 0 && gameNumber < supportedGames.size) {
-        this.copy(selectedGame = Some(gameNumber))
+        this.copy(
+          selectedGame = Some(gameNumber),
+          bots =
+            if (selectedGame.contains(gameNumber)) bots
+            else bots.map(_.copy(strategyNumber = None))
+        )
       } else {
         FAIL
       }
@@ -238,14 +274,101 @@ case class Universe(
       FAIL
   }
 
+  private def reduceAddBot()
+      : Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
+    lazy val remainingNames: Set[String] = Bot.names -- bots.map(_.name).toSet
+    if (totalNoOfPlayers < MAX_PLAYER_NUMBER) {
+      val theBot = Bot(nextPlayerId, remainingNames.head)
+      this.copy(nextPlayerId = nextPlayerId + 1, bots = bots.appended(theBot))
+    } else
+      GeneralFailure("full house")
+  }
+
+  private def reduceAddStrategyToBot(
+      id: Int,
+      strategyNumber: Int
+  ): Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
+    bots.find(_.id == id) match {
+      case None      => GeneralFailure(s"No bot with id [$id].")
+      case Some(bot) =>
+        selectedGame match {
+          case None => GeneralFailure("No game is selected.")
+          case Some(gameNumber)
+              if gameNumber < 0 || gameNumber >= supportedGames.size =>
+            GeneralFailure(s"No supported game with id [$gameNumber].")
+          case Some(gameNumber) =>
+            supportedGames(gameNumber).botStrategies.get(strategyNumber) match {
+              case None =>
+                GeneralFailure(
+                  s"No bot strategy with id [$strategyNumber] is available for the selected game."
+                )
+              case Some(strategy) =>
+                this.copy(
+                  bots = bots.map(currentBot =>
+                    if (currentBot.id == bot.id)
+                      currentBot.copy(
+                        strategyNumber = Some(strategyNumber)
+                      )
+                    else currentBot
+                  )
+                )
+            }
+        }
+    }
+  }
+
+  private def reduceRemoveStrategyFromBot(
+      id: Int
+  ): Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
+    bots.find(_.id == id) match {
+      case None    => GeneralFailure(s"No bot with id [$id].")
+      case Some(_) =>
+        this.copy(
+          bots = bots.map(bot =>
+            if (bot.id == id)
+              bot.copy(strategyNumber = None)
+            else bot
+          )
+        )
+    }
+  }
+
+//  private def registerBotEffect(
+//      bot: Bot
+//  ): ZIO[BotService, Nothing, Option[Action]] = for {
+//    botService <- ZIO.service[BotService]
+//    strategyNumber: Int = bot.strategyNumber.get
+//    strategyMap: Map[Int, BotStrategy[?]] = supportedGames(
+//      selectedGame.get
+//    ).botStrategies
+//    strategy = strategyMap(strategyNumber)
+//    _ <- ZIO.log(s"registering bot effect for bot with id [${bot.id}]")
+//    _ <- botService.addBotToLoop(bot.id, strategy).either
+//  } yield None
+
+  private def reduceLaunchBot(
+      id: Int
+  ): Either[Failure, (Universe, ZIO[BotService, Nothing, Option[Action]])] = {
+    bots.find(_.id == id) match {
+      case None => GeneralFailure(s"No bot with id [$id].")
+      case Some(bot) if bot.role.isEmpty =>
+        GeneralFailure(s"Bot with id [$id] has no role.")
+      case Some(bot) if bot.strategyNumber.isEmpty =>
+        GeneralFailure(s"Bot with id [$id] has no strategy.")
+      case Some(_) =>
+        val updatedBot = bots.find(_.id == id).get.copy(live = true)
+        this.copy(bots = bots.map(bot => if (bot.id == id) updatedBot else bot))
+    }
+  }
+
   private def reduceStart(player: Player): Either[
     Failure,
-    (Universe, ZIO[TokenGenerator, Nothing, Option[Action]])
+    (Universe, ZIO[TokenGenerator & BotService, Nothing, Option[Action]])
   ] = {
     if (
       game.isEmpty && selectedGame.isDefined && selectedGame.get < supportedGames.size
     ) {
-      val result = supportedGames(selectedGame.get).start(this.players.size)
+      val result = supportedGames(selectedGame.get).start(totalNoOfPlayers)
       val temp = this.copy(game = Some(result._1))
       if (result._2.isDefined) {
         temp.reduce(result._2.get, Some(player.id))
@@ -264,10 +387,13 @@ case class Universe(
       this.copy(
         selectedGame = None,
         game = None,
-        players = players.map(pair =>
+        humanPlayers = humanPlayers.map(pair =>
           pair.copy(
             _2 = pair._2.copy(role = None)
           )
+        ),
+        bots = bots.map(
+          _.copy(role = None, strategyNumber = None)
         )
       )
   }
@@ -277,7 +403,12 @@ case class Universe(
     if (game.isDefined || selectedGame.isEmpty)
       FAIL
     else
-      this.copy(selectedGame = None)
+      this.copy(
+        selectedGame = None,
+        bots = bots.map(
+          _.copy(strategyNumber = None)
+        )
+      )
   }
 
   private def reduceLinkRoleToPlayer(
@@ -289,28 +420,49 @@ case class Universe(
     ): Either[Failure, Universe] = {
       val playerId = linkRoleToPlayer.playerId
       val role = linkRoleToPlayer.role
-      val tokenAndTarget = players.find(pair => pair._2.id == playerId)
+      val humanTarget = humanPlayers.find(pair => pair._2.id == playerId)
+      val botTarget = bots.find(_.id == playerId)
 
-      if (tokenAndTarget.isEmpty) {
+      if (humanTarget.isEmpty && botTarget.isEmpty) {
         Left(GeneralFailure("No player with such id."))
+      } else if (botTarget.nonEmpty && botTarget.get.strategyNumber.isEmpty) {
+        Left(
+          GeneralFailure(
+            "Cannot add a role to this bot, because it does not have a strategy."
+          )
+        )
       } else {
-        val (token, target) = tokenAndTarget.get
-        val gameWithoutPreviousRole = target.role match {
+        val targetRole =
+          humanTarget.flatMap(_._2.role).orElse(botTarget.flatMap(_.role))
+        val gameWithoutPreviousRole = targetRole match {
           case Some(previousRole) =>
             gameToModify.unRegisterRoleByIdIfNeeded(previousRole)
           case None => gameToModify
         }
-        val isRoleAlreadyTaken: Boolean = players.values.exists(player =>
+        val isRoleAlreadyTaken: Boolean = humanPlayers.values.exists(player =>
           player.id != playerId && player.role.contains(role)
+        ) || bots.exists(participant =>
+          participant.id != playerId && participant.role.contains(role)
         )
         if (isRoleAlreadyTaken) {
           Left(GeneralFailure("Role [" + role + "] is already taken."))
         } else {
           gameWithoutPreviousRole.registerRoleById(role).map { modifiedGame =>
-            val updatedTarget = target.copy(role = Some(role))
-            val newPlayers = players.updated(token, updatedTarget)
             this.copy(
-              players = newPlayers,
+              humanPlayers = humanTarget match {
+                case Some((token, target)) =>
+                  humanPlayers.updated(token, target.copy(role = Some(role)))
+                case None => humanPlayers
+              },
+              bots = botTarget match {
+                case Some(target) =>
+                  bots.map(participant =>
+                    if (participant.id == playerId)
+                      participant.copy(role = Some(role))
+                    else participant
+                  )
+                case None => bots
+              },
               game = Some(modifiedGame)
             )
           }
@@ -353,7 +505,11 @@ case class Universe(
         GeneralFailure("Cannot unlink while there is no game...")
       } else {
         val playerId = unlinkPlayerFromRole.playerId
-        val target = players.values.find(player => player.id == playerId)
+        val target = humanPlayers.values
+          .find(_.id == playerId)
+          .orElse(
+            bots.find(_.id == playerId)
+          )
         val theGame = game.get
 
         if (target.isEmpty) {
@@ -363,15 +519,17 @@ case class Universe(
           if (targetHasNoRole) {
             GeneralFailure("Player has no role to revoke.")
           } else {
-            val target2 = target.get.copy(role = None)
-            val newPlayers = players.map(p => {
-              if (p._2.id == playerId)
-                p._1 -> target2
-              else
-                p
-            })
             this.copy(
-              players = newPlayers,
+              humanPlayers = humanPlayers.map { case (token, participant) =>
+                if (participant.id == playerId)
+                  token -> participant.copy(role = None)
+                else token -> participant
+              },
+              bots = bots.map(participant =>
+                if (participant.id == playerId)
+                  participant.copy(role = None)
+                else participant
+              ),
               game =
                 Some(theGame.unRegisterRoleByIdIfNeeded(target.get.role.get))
             )
@@ -386,24 +544,37 @@ case class Universe(
   private def reduceNaturalLink(
       roles: List[Int]
   ): Either[Failure, (Universe, IO[Nothing, Option[Action]])] = {
-    val playersUpdatedWithRoles = (for (kvp <- this.players.zipWithIndex)
-      yield
-        if (kvp._2 < roles.size)
-          kvp._1._1 -> kvp._1._2.copy(role = Some(roles(kvp._2)))
-        else
-          kvp._1).toMap
-    this.copy(players = playersUpdatedWithRoles)
+    val allPlayers = (humanPlayers.values.toList ++ bots).sortBy(_.id)
+    val updatedIds = allPlayers.zipWithIndex.collect {
+      case (participant, index) if index < roles.size =>
+        participant.id -> roles(index)
+    }.toMap
+
+    this.copy(
+      humanPlayers = humanPlayers.map { case (token, participant) =>
+        token -> participant.copy(role =
+          updatedIds.get(participant.id).orElse(participant.role)
+        )
+      },
+      bots = bots.map(participant =>
+        participant.copy(role =
+          updatedIds.get(participant.id).orElse(participant.role)
+        )
+      )
+    )
   }
 
   def getFrontendUniverseForPlayer(
       playerId: Option[Int] = None
   ): FrontendUniverse = {
     val role: Option[Int] =
-      playerId.flatMap(pi => players.find(_._2.id == pi)).flatMap(_._2.role)
+      playerId
+        .flatMap(pi => humanPlayers.find(_._2.id == pi))
+        .flatMap(_._2.role)
     FrontendUniverse(
       selectedGame,
       game.map[FrontendGame[?, ?]](_.toFrontendGame(role)),
-      this.players.values.map(_.toFrontendPlayer()).toList.sortBy(_.id)
+      playersAndBots
     )
   }
 

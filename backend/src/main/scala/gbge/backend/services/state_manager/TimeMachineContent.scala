@@ -1,7 +1,7 @@
 package gbge.backend.services.state_manager
 
 import gbge.backend.models.Universe
-import gbge.backend.services.TokenGenerator
+import gbge.backend.services.{BotService, TokenGenerator}
 import gbge.backend.{BackendGameProps, Failure}
 import gbge.shared.actions.Action
 import gbge.shared.tm.{ActionStackInTransit, EncodedActionInvokerAndPlayers}
@@ -14,7 +14,10 @@ case class TimeMachineContent(
 ) {
   def reduce(action: Action, playerId: Option[Int]): Either[
     Failure,
-    (TimeMachineContent, ZIO[TokenGenerator, Nothing, Option[Action]])
+    (
+        TimeMachineContent,
+        ZIO[TokenGenerator & BotService, Nothing, Option[Action]]
+    )
   ] = {
     latestUniverse.reduce(action, playerId) match
       case Left(failure)              => Left(failure)
@@ -36,7 +39,7 @@ case class TimeMachineContent(
         EncodedActionInvokerAndPlayers(
           action.asJsonString,
           invoker,
-          universes(index).players.values.map(_.toFrontendPlayer()).toList
+          universes(index).playersAndBots
         )
       })
     )

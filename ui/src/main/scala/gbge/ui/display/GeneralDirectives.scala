@@ -1,7 +1,7 @@
 package gbge.ui.display
 
 import gbge.client.events_and_effects.DispatchActionWithToken
-import gbge.shared.{FrontendGame, FrontendPlayer}
+import gbge.shared.{FrontendGame, Player}
 import gbge.shared.actions.{LinkRoleToPlayer, UnlinkPlayerFromRole}
 import japgolly.scalajs.react.Callback
 import japgolly.scalajs.react.vdom.TagOf
@@ -12,7 +12,7 @@ import uiglue.{Event, EventLoop}
 object GeneralDirectives {
 
   def generalRoleDisplayer(
-      players: List[FrontendPlayer],
+      players: List[Player],
       frontendGame: FrontendGame[?, ?]
   ): TagOf[Div] = {
     val allTheRoles = frontendGame.allPossibleRoles
@@ -29,7 +29,7 @@ object GeneralDirectives {
         width := "100%",
         (for (p <- players.filter(_.role.isDefined))
           yield div(
-            p.name + " - " + allTheRoles
+            p.displayName + " - " + allTheRoles
               .find(role => p.role.contains(role.roleId))
               .get
           )).toTagMod
@@ -39,14 +39,14 @@ object GeneralDirectives {
         backgroundColor := "#65b95f",
         width := "100%",
         (for (p <- players.filter(_.role.isEmpty))
-          yield div(p.name)).toTagMod
+          yield div(p.displayName)).toTagMod
       )
     )
   }
 
   def generalRoleChooserScreen(
-      you: FrontendPlayer,
-      players: List[FrontendPlayer],
+      you: Player,
+      players: List[Player],
       frontendGame: FrontendGame[?, ?],
       eventHandler: EventLoop.EventHandler[Event]
   ): TagOf[Div] = {

@@ -41,16 +41,19 @@ object ClientChatGameProps
               textDecoration := "underline",
               "MESSAGES:"
             ),
-            chat.messages
-              .map(message => {
-                val x2 = FrontendPlayer.getNameOfPlayerWithRole(
-                  message.roleNumber
-                )(using fu.players)
-                Directives.messageDisplayer(x2, message.message)
-              })
-              .toTagMod
+            chat.messages.zipWithIndex.map { case (message, index) =>
+              val x2 = FrontendPlayer.getNameOfPlayerWithRole(
+                message.roleNumber
+              )(using fu.playersAndBots)
+              Directives.messageDisplayer(
+                x2,
+                message.message,
+                index.toString
+              )
+            }.toTagMod
           ),
-          Directives.players(fu.players)(flex := "1 1", marginRight := "10px")
+          Directives
+            .players(fu.playersAndBots)(flex := "1 1", marginRight := "10px")
         )
       )
     }
@@ -75,16 +78,19 @@ object ClientChatGameProps
           textDecoration := "underline",
           "MESSAGES:"
         ),
-        chat.messages
-          .map(message => {
-            val playerName =
-              FrontendPlayer.getNameOfPlayerWithRole(message.roleNumber)(using
-                fu.players
-              )
-            Directives.messageDisplayer(playerName, message.message)
-          })
-          .toTagMod,
+        chat.messages.zipWithIndex.map { case (message, index) =>
+          val playerName =
+            FrontendPlayer.getNameOfPlayerWithRole(message.roleNumber)(using
+              fu.playersAndBots
+            )
+          Directives.messageDisplayer(
+            playerName,
+            message.message,
+            index.toString
+          )
+        }.toTagMod,
         div(
+          key := "chat-composer",
           color := "yellow",
           position := "absolute",
           bottom := "0px",

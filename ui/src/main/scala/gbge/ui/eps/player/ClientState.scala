@@ -3,7 +3,7 @@ package gbge.ui.eps.player
 import gbge.client.*
 import gbge.client.events_and_effects.*
 import gbge.shared.actions.{GameAction, GeneralAction, KickPlayer}
-import gbge.shared.{FrontendPlayer, FrontendUniverse, GameRole}
+import gbge.shared.{FrontendPlayer, FrontendUniverse, GameRole, Player}
 import gbge.ui.ClientGameProps
 import gbge.ui.eps.ConnectionStatus.*
 import gbge.ui.eps.ConnectionState
@@ -23,10 +23,10 @@ case class ClientState(
     tab: Int = 1 // 1 -> general, 2 -> meta, 3-> admin
 ) extends UIState[Event, TokenService & Clock] {
 
-  lazy val playerMaybe: Option[FrontendPlayer] = for {
+  lazy val playerMaybe: Option[Player] = for {
     playerId <- you.map(_._1)
     fu <- frontendUniverse
-    player <- fu.players.find(_.id == playerId)
+    player <- fu.playersAndBots.find(_.id == playerId)
   } yield player
 
   lazy val allRoles: List[GameRole] = (for {
@@ -232,7 +232,7 @@ case class ClientState(
       ClientState,
       EventLoop.EventHandler[Event] => ZIO[TokenService, Nothing, List[Event]]
   ) = {
-    val updatedYou = fu.players.find(_.id == this.you.get._1)
+    val updatedYou = fu.playersAndBots.find(_.id == this.you.get._1)
     val adminStatusLost: Boolean =
       false // you.exists(_.isAdmin) && updatedYou.exists(!_.isAdmin)
     val newTab: Int = tab match {

@@ -17,10 +17,12 @@ lazy val common = crossProject(JSPlatform, JVMPlatform).in(file("common")).
     ),
     libraryDependencies ++= Seq(
       "dev.zio" %%% "zio" % zioVersion,
-      "dev.zio" %%% "zio-test" % zioVersion % Test,
       "dev.zio" %%% "zio-blocks-next-schema" % zioBlocksVersion,
       "com.softwaremill.sttp.client4" %%% "zio" % sttpVersion,
-      "com.lihaoyi" %%% "pprint" % "0.9.6"
+      "com.lihaoyi" %%% "pprint" % "0.9.6",
+      "dev.zio" %%% "zio-test" % zioVersion % Test,
+      "dev.zio" %%% "zio-test-sbt" % zioVersion % Test,
+
     )
   )
   .jsSettings(

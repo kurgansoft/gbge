@@ -1,7 +1,7 @@
 package gbge.ui.eps.tm
 
 import gbge.client.events_and_effects.*
-import gbge.shared.{FrontendPlayer, JoinResponse}
+import gbge.shared.{JoinResponse, Player}
 import gbge.shared.tm.*
 import gbge.ui.eps.ConnectionState
 import gbge.ui.eps.ConnectionStatus.CONNECTED
@@ -24,7 +24,7 @@ case class TimeMachineState(
     portalId: Option[Int] = None
 ) extends UIState[TMClientEvent, Any] {
 
-  private lazy val playersOfSelection: List[FrontendPlayer] = {
+  private lazy val playersOfSelection: List[Player] = {
     selectedAction
       .map({
         case number if number > 0 && number <= actionsAndInvokers.size =>
@@ -65,7 +65,7 @@ case class TimeMachineState(
 //
 //  lazy val getPlayersForSelectedAction: Option[List[FrontendPlayer]] = {
 //    if (selectedAction.isDefined)
-//      this.timeMachine.stateCache.get(selectedAction.get, SpectatorPerspective).map(_.players)
+//      this.timeMachine.stateCache.get(selectedAction.get, SpectatorPerspective).map(_.playersAndBots)
 //    else
 //      None
 //  }
@@ -78,7 +78,7 @@ case class TimeMachineState(
 //      if (spectatorPerspective.isEmpty) {
 //        true
 //      } else {
-//        spectatorPerspective.map(_.players.map(_.id))
+//        spectatorPerspective.map(_.playersAndBots.map(_.id))
 //          .forall(_.exists(_ == selectedPerspective.get.id))
 //      }
 //    }
@@ -101,10 +101,10 @@ case class TimeMachineState(
   // Populates the selectedClientState field if it is possible from the cache
 //  private lazy val calculateClientState: Either[CSState, UIState[Event, Any]] = {
 //    if (selectedAction.isDefined && selectedPerspective.isDefined) {
-//      val players = getPlayersForSelectedAction
+//      val playersAndBots = getPlayersForSelectedAction
 //      val player: Option[FrontendPlayer] = {
 //        selectedPerspective match {
-//          case Some(PlayerPerspective(id)) => players.getOrElse(List.empty).find(_.id == id)
+//          case Some(PlayerPerspective(id)) => playersAndBots.getOrElse(List.empty).find(_.id == id)
 //          case _ => None
 //        }
 //      }
@@ -175,12 +175,12 @@ case class TimeMachineState(
               ._1
           this.copy(selectedClientState = CSState_Loaded(spectatorState))
         case TMStateArrived(number, PlayerPerspective(playerId), fu) =>
-          val player = fu.players.find(_.id == playerId).get
+          val player = fu.playersAndBots.find(_.id == playerId).get
           val clientState: ClientState =
             ClientState(
               Some(fu),
               ConnectionState(CONNECTED),
-              Some((playerId, player.name))
+              Some((playerId, player.displayName))
             )
               .processEvent(JoinResponseEvent(JoinResponse(player.id, "???")))
               ._1

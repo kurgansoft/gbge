@@ -63,7 +63,7 @@ case class PortalState(
               generalPortalClientState = EverythingIsSelected
             )
           case PlayerPerspective(playerId) =>
-            val player = frontendUniverse.players.find(_.id == playerId)
+            val player = frontendUniverse.playersAndBots.find(_.id == playerId)
             if (player.isDefined) {
               val state: ClientState =
                 ClientState() // .processEvent(NewPlayerEvent(player.get))._1.processEvent(NewFU(frontendUniverse))._1

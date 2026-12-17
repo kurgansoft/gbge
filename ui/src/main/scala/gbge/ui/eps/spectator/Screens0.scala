@@ -1,7 +1,7 @@
 package gbge.ui.eps.spectator
 
 import gbge.client.events_and_effects.Connect
-import gbge.shared.{FrontendPlayer, FrontendUniverse}
+import gbge.shared.{FrontendUniverse, Player}
 import gbge.ui.display.Directives
 import gbge.ui.eps.ConnectionStatus.*
 import japgolly.scalajs.react.Callback
@@ -16,8 +16,8 @@ object Screens0 {
       state: SpectatorState,
       eventHandler: EventLoop.EventHandler[Event]
   ): TagOf[Div] = {
-    implicit val players: List[FrontendPlayer] =
-      state.frontendUniverse.map(_.players.toList).orNull
+    implicit val players: List[Player] =
+      state.frontendUniverse.map(_.playersAndBots.toList).orNull
 
     state.connectionState.status match {
       case NOT_YET_ESTABLISHED =>
@@ -50,7 +50,7 @@ object Screens0 {
   }
 
   def gameDisplayer(selectedGame: Int, encodedGameState: String)(implicit
-      players: List[FrontendPlayer]
+      players: List[Player]
   ) = {
     div("GAME DISPLAYER - maybe it is in RG?")
   }
@@ -89,19 +89,19 @@ object Screens0 {
           br,
           div("Players:"),
           br,
-          div(position := "relative", left := "30px", people(fu.players))
+          div(position := "relative", left := "30px", people(fu.playersAndBots))
         )
       )
     )
   }
 
-  def people(a: List[FrontendPlayer]) = {
+  def people(a: List[Player]) = {
     ul(
       (for (person <- a) yield {
         if (person.isAdmin)
-          li(b(person.name))
+          li(b(person.displayName))
         else
-          li(person.name)
+          li(person.displayName)
       }).toTagMod
     )
   }

@@ -8,12 +8,14 @@ import gbge.client.events_and_effects.{
   PlayerEvent
 }
 import japgolly.scalajs.react.*
+import japgolly.scalajs.react.ReactEventFrom
 import japgolly.scalajs.react.vdom.all.*
 import gbge.shared.actions.*
-import gbge.shared.FrontendPlayer
+import gbge.shared.Player
 import gbge.ui.eps.player.ClientState
 import gbge.ui.state.screenstates.*
 import japgolly.scalajs.react.vdom.Attr
+import org.scalajs.dom.HTMLSelectElement
 import uiglue.{Event, EventLoop}
 
 object Screens {
@@ -123,9 +125,9 @@ object Screens {
       eventHandler: EventLoop.EventHandler[Event]
   ) = {
     val yourID = state.you.get._1
-    val players: List[FrontendPlayer] =
-      state.frontendUniverse.map(_.players).get
-    val you: FrontendPlayer = players.find(_.id == yourID).get
+    val players: List[Player] =
+      state.frontendUniverse.map(_.playersAndBots).get
+    val you: Player = players.find(_.id == yourID).get
     val game = state.frontendUniverse.get.game.get
     div(
       color := "yellow",
@@ -162,11 +164,14 @@ object Screens {
         display := "flex",
         flexDirection := "column",
         alignItems := "center",
-        (for (player <- state.frontendUniverse.get.players.filterNot(_.isAdmin))
+        (for (
+            player <- state.frontendUniverse.get.playersAndBots
+              .filterNot(_.isAdmin)
+          )
           yield div(
             button(
               `class` := "btn btn-primary",
-              player.name,
+              player.displayName,
               onClick --> Callback {
                 eventHandler(DispatchActionWithToken(KickPlayer(player.id)))
               }
@@ -197,11 +202,14 @@ object Screens {
         display := "flex",
         flexDirection := "column",
         alignItems := "center",
-        (for (player <- state.frontendUniverse.get.players.filterNot(_.isAdmin))
+        (for (
+            player <- state.frontendUniverse.get.playersAndBots
+              .filterNot(_.isAdmin)
+          )
           yield div(
             button(
               `class` := "btn btn-primary",
-              player.name,
+              player.displayName,
               onClick --> Callback {
                 eventHandler(
                   DispatchActionWithToken(DelegateAdminRole(player.id))
@@ -235,6 +243,13 @@ object Screens {
           onClick --> Callback {
             if (gameIsInProgress)
               eventHandler(DispatchActionWithToken(CancelGame))
+          }
+        ),
+        button(
+          `class` := "btn btn-primary",
+          "BOTS",
+          onClick --> Callback {
+            eventHandler(CHANGE_TO_TAB(7))
           }
         ),
         button(
@@ -280,10 +295,14 @@ object Screens {
     val sg = state.frontendUniverse.get.selectedGame
 
     val games = gbge.ui.RG.registeredGames.map(_.name)
-    val playerNames = state.frontendUniverse.get.players.map(_.name)
+    val playerNames =
+      state.frontendUniverse.get.playersAndBots.map(_.displayName)
     val name: String = {
       val id = state.you.map(_._1).get
-      state.frontendUniverse.get.players.find(_.id == id).getOrElse(???).name
+      state.frontendUniverse.get.playersAndBots
+        .find(_.id == id)
+        .getOrElse(???)
+        .displayName
     }
 
     if (state.isAdmin) {

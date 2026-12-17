@@ -1,6 +1,5 @@
 package gbge.backend
 
-import gbge.backend.models.Player
 import gbge.shared.*
 import gbge.shared.GameState.{IN_PROGRESS, NOT_STARTED}
 import gbge.shared.actions.{Action, GameAction}

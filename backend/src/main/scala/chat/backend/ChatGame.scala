@@ -2,23 +2,21 @@ package chat.backend
 
 import chat.shared.*
 import gbge.backend.*
-import gbge.backend.models.Player
-import gbge.shared.GameState
+import gbge.shared.{GameState, Player}
 import gbge.shared.GameState.*
 import gbge.shared.actions.{Action, GameAction}
 import zio.{IO, ZIO}
 
 case class ChatGame(
-    override val messages: List[Message] = List.empty,
-    override val activeRoles: Set[Speaker] = Set.empty
-) extends AbstractChatGame(messages, activeRoles)
+    override val messages: List[Message] = List.empty
+) extends AbstractChatGame(messages)
     with BackendGame[Speaker, ChatAction, ClientChatGame] {
   override lazy val state: GameState = IN_PROGRESS
 
   override val noOfPlayers: Int = 6
 
   override protected def setActiveRoles(roles: Set[Speaker]): ChatGame =
-    this.copy(activeRoles = roles)
+    this
 
   override def registerRole(
       gameRole: Speaker
@@ -63,5 +61,5 @@ case class ChatGame(
   }
 
   override def toFrontendGame(role: Option[Int]): ClientChatGame =
-    ClientChatGame(messages, activeRoles)
+    ClientChatGame(messages)
 }

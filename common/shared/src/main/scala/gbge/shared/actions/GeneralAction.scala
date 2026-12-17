@@ -34,6 +34,14 @@ case object Start extends AdminAction
 
 case class DelegateAdminRole(idOfTheNewAdmin: Int) extends AdminAction
 
+case object AddBot extends AdminAction
+
+case class AddStrategyToBot(id: Int, strategyNumber: Int) extends AdminAction
+
+case class RemoveStrategyFromBot(id: Int) extends AdminAction
+
+case class LaunchBot(id: Int) extends AdminAction
+
 case class KickPlayer(playerId: Int) extends GeneralAction
 
 case class LinkRoleToPlayer(playerId: Int, role: Int) extends GeneralAction

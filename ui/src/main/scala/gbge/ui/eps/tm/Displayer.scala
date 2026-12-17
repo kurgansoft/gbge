@@ -113,7 +113,7 @@ object Displayer {
           ),
           (for (player <- players) yield {
             div(
-              s"${player.id}. - ${player.name}",
+              s"${player.id}. - ${player.displayName}",
               onClick --> Callback {
                 eventHandler(PerspectiveSelected(PlayerPerspective(player.id)))
               }

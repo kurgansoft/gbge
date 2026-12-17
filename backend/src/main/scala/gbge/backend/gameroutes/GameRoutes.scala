@@ -2,9 +2,9 @@ package gbge.backend.gameroutes
 
 import gbge.backend.BackendGameProps
 import gbge.backend.endpoints_and_aspects.GeneralEndpoints
-import gbge.backend.models.{Player, Universe}
+import gbge.backend.models.Universe
 import gbge.backend.services.MainService
-import gbge.shared.JoinResponse
+import gbge.shared.{FrontendUniverse, JoinResponse, Player}
 import gbge.shared.actions.GeneralAction
 import zio.http.*
 import zio.stream.{SubscriptionRef, ZPipeline, ZStream}
@@ -108,6 +108,13 @@ object GameRoutes {
           } yield ()
         )
       )
+
+  private def createFUStreamWithPlayerId(
+      playerId: Option[Int]
+  ): ZStream[SubscriptionRef[Universe], Nothing, FrontendUniverse] =
+    ZStream.serviceWithStream[SubscriptionRef[Universe]](uRef =>
+      uRef.changes.map(_.getFrontendUniverseForPlayer(playerId))
+    ) >>> ZPipeline.changes
 
   private def createStreamWithPlayerId(
       playerId: Option[Int]

@@ -80,6 +80,7 @@ object Displayer {
             case 4 => Screens.kickScreen(state, eventHandler)
             case 5 => Screens.playerRoleScreen(state, eventHandler)
             case 6 => Screens.delegateAdminRoleScreen(state, eventHandler)
+            case 7 => BotScreens.botScreen(state, eventHandler)
           }
           div(
             position := "absolute",

@@ -1,6 +1,6 @@
 package gbge.shared.tm
 
-import gbge.shared.FrontendPlayer
+import gbge.shared.{FrontendPlayer, Player}
 import gbge.shared.actions.{Action, GameAction, GeneralAction}
 import zio.blocks.schema.Schema
 import zio.blocks.schema.json.JsonCodec
@@ -8,7 +8,7 @@ import zio.blocks.schema.json.JsonCodec
 case class EncodedActionInvokerAndPlayers(
     actionEncodedAsJson: String,
     invoker: Option[Int],
-    players: List[FrontendPlayer]
+    players: List[Player]
 ) {
   def convertToActionAndInvoker()(implicit
       actionCodecs: List[JsonCodec[? <: GameAction]]

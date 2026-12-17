@@ -1,6 +1,7 @@
 package gbge.backend.endpoints_and_aspects
 
-import gbge.backend.models.{Player, Universe}
+import gbge.backend.models.Universe
+import gbge.shared.Player
 import zio.{Ref, ZIO}
 import zio.http.{HandlerAspect, Header}
 
@@ -12,7 +13,7 @@ object Aspects {
           val tokenAsString = tokenAsSecret.value.mkString
           for {
             u <- ZIO.serviceWithZIO[Ref[Universe]](_.get)
-          } yield u.players.get(tokenAsString)
+          } yield u.humanPlayers.get(tokenAsString)
         case _ => ZIO.none
     })
 }

@@ -3,12 +3,13 @@ package gbge.backend
 import gbge.backend.config.GameConfig
 import gbge.backend.endpoints_and_aspects.Aspects
 import gbge.backend.gameroutes.{GameRoutes, StaticRoutes, TMRoutes}
-import gbge.backend.models.{Player, Universe}
+import gbge.backend.models.Universe
 import gbge.backend.services.state_manager.{
   TimeMachineContent,
   TimeMachineStateManager
 }
 import gbge.backend.services.{
+  BotServiceLive,
   MainService,
   MainServiceLive,
   RandomTokenGenerator,
@@ -61,10 +62,10 @@ case class GenericLauncher(games: Seq[BackendGameProps[?, ?, ?]]) {
 
     tokenGenerator <- {
       val tokenValueZero: Int = {
-        if (u.players.isEmpty)
+        if (u.humanPlayers.isEmpty)
           100
         else
-          u.players.keys.map(_.substring(0, 3).toInt).max
+          u.humanPlayers.keys.map(_.substring(0, 3).toInt).max
       }
       if (gameConfig.sequentialTokenGenerator)
         SequentialTokenGenerator.layer.build.provideSomeLayer(
@@ -76,9 +77,16 @@ case class GenericLauncher(games: Seq[BackendGameProps[?, ?, ?]]) {
         )
     }
 
-    mainService <- MainServiceLive.layer.build.provideSomeEnvironment[Scope](
-      scope => scope.add(tmStateManager) ++ tokenGenerator.add(games)
+    botService <- BotServiceLive.layer.build.provideSomeEnvironment[Scope](
+      scope => scope.add(universeRef)
     )
+
+    mainService <- MainServiceLive.layer.build.provideSomeEnvironment[Scope](
+      scope =>
+        scope.add(tmStateManager) ++ tokenGenerator.add(games) ++ botService
+    )
+
+    _ <- botService.get.startWithMainService(mainService.get).fork
 
     routesWithDepsProvided = createRoutes(
       gameConfig.devStaticRouteOptions,
