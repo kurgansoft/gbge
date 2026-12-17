@@ -9,6 +9,7 @@ val sttpVersion = "4.1.6"
 lazy val common = crossProject(JSPlatform, JVMPlatform).in(file("common")).
   settings(
     name := "common",
+    Compile / packageSrc / publishArtifact := true,
     scalacOptions ++= Seq("-experimental"),
     dependencyUpdatesFilter -= moduleFilter(
       organization = "dev.zio",
@@ -31,6 +32,7 @@ lazy val common = crossProject(JSPlatform, JVMPlatform).in(file("common")).
 
 lazy val backend = project.in(file("backend")).settings(
   name := "backend",
+  Compile / packageSrc / publishArtifact := true,
   scalacOptions ++= Seq("-experimental"),
   libraryDependencies ++= Seq(
     "dev.zio" %% "zio-http" % "3.12.0",
@@ -39,10 +41,11 @@ lazy val backend = project.in(file("backend")).settings(
   ),
 ).dependsOn(common.jvm)
 
-val uiGlueCommitHash: String = "4fc255c2452594e18871fb3902ec199fde0ff840"
+val uiGlueCommitHash: String = "3c6d920e7a1ad27b198fc910d4f74f6415fbb84b"
 
 lazy val ui = project.in(file("ui")).settings(
   name := "ui",
+  Compile / packageSrc / publishArtifact := true,
   scalacOptions ++= Seq(
     "-experimental",
     "-Xmax-inlines",
