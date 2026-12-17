@@ -16,12 +16,12 @@ lazy val common = crossProject(JSPlatform, JVMPlatform).in(file("common")).
       revision = "0.017"
     ),
     libraryDependencies ++= Seq(
-      "dev.zio" %%% "zio" % zioVersion,
-      "dev.zio" %%% "zio-blocks-next-schema" % zioBlocksVersion,
-      "com.softwaremill.sttp.client4" %%% "zio" % sttpVersion,
-      "com.lihaoyi" %%% "pprint" % "0.9.6",
-      "dev.zio" %%% "zio-test" % zioVersion % Test,
-      "dev.zio" %%% "zio-test-sbt" % zioVersion % Test,
+      "dev.zio" %% "zio" % zioVersion,
+      "dev.zio" %% "zio-blocks-next-schema" % zioBlocksVersion,
+      "com.softwaremill.sttp.client4" %% "zio" % sttpVersion,
+      "com.lihaoyi" %% "pprint" % "0.9.6",
+      "dev.zio" %% "zio-test" % zioVersion % Test,
+      "dev.zio" %% "zio-test-sbt" % zioVersion % Test,
 
     )
   )
@@ -50,9 +50,9 @@ lazy val ui = project.in(file("ui")).settings(
   ),
   Compile / scalaJSUseMainModuleInitializer:= false,
   libraryDependencies ++= Seq(
-    "org.scala-js" %%% "scalajs-dom" % "2.8.1",
-    "com.github.japgolly.scalajs-react" %%% "core" % "2.1.3",
-    "com.github.kurgansoft.uiglue" %%% "uiglue" % uiGlueCommitHash,
+    "org.scala-js" %% "scalajs-dom" % "2.8.1",
+    "com.github.japgolly.scalajs-react" %% "core" % "2.1.3",
+    "com.github.kurgansoft.uiglue" %% "uiglue" % uiGlueCommitHash,
   ),
 
   resolvers += "jitpack" at "https://jitpack.io"
