@@ -8,13 +8,12 @@ import zio.blocks.schema.json.{Json, JsonCodec}
 case class FrontendUniverse(
     selectedGame: Option[Int] = None,
     game: Option[FrontendGame[?, ?]] = None,
-    players: List[FrontendPlayer] = List.empty,
-    playerIdToRoleLink: Map[Int, Int] = Map.empty
+    players: List[FrontendPlayer] = List.empty
 ) {
 
   lazy val encode: Json = {
     val s = game.map(_.encode)
-    val s2 = RawRepresentation(selectedGame, s, players, playerIdToRoleLink)
+    val s2 = RawRepresentation(selectedGame, s, players)
     RawRepresentation.codec.encodeToJson(s2)
   }
 
@@ -34,8 +33,7 @@ object FrontendUniverse {
     }
     val temp = FrontendUniverse(
       selectedGame = raw.selectedGame,
-      players = raw.players,
-      playerIdToRoleLink = raw.playerIdToRoleLink
+      players = raw.players
     )
 
     val gameOption: Option[FrontendGame[? <: GameRole, ? <: GameAction]] =
@@ -58,8 +56,7 @@ object FrontendUniverse {
     }
     val temp = FrontendUniverse(
       selectedGame = raw.selectedGame,
-      players = raw.players,
-      playerIdToRoleLink = raw.playerIdToRoleLink
+      players = raw.players
     )
 
     val gameOption: Option[FrontendGame[? <: GameRole, ? <: GameAction]] =
@@ -77,8 +74,7 @@ object FrontendUniverse {
   case class RawRepresentation(
       selectedGame: Option[Int],
       game: Option[Json],
-      players: List[FrontendPlayer],
-      playerIdToRoleLink: Map[Int, Int]
+      players: List[FrontendPlayer]
   )
 
   private object RawRepresentation {
