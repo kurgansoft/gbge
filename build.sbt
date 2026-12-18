@@ -39,7 +39,7 @@ lazy val backend = project.in(file("backend")).settings(
     "com.lihaoyi" %% "os-lib" % "0.11.10",
     "dev.zio" %% "zio-mock" % "1.0.0-RC12"
   ),
-).dependsOn(common.jvm)
+).dependsOn(LocalProject("commonJVM"))
 
 val uiGlueCommitHash: String = "3c6d920e7a1ad27b198fc910d4f74f6415fbb84b"
 
@@ -55,8 +55,8 @@ lazy val ui = project.in(file("ui")).settings(
   libraryDependencies ++= Seq(
     "org.scala-js" %% "scalajs-dom" % "2.8.1",
     "com.github.japgolly.scalajs-react" %% "core" % "2.1.3",
-    "com.github.kurgansoft.uiglue" %% "uiglue" % uiGlueCommitHash,
+    "com.github.kurgansoft" % "uiglue" % uiGlueCommitHash,
   ),
 
   resolvers += "jitpack" at "https://jitpack.io"
-).dependsOn(common.js).enablePlugins(ScalaJSPlugin)
+).dependsOn(LocalProject("commonJS")).enablePlugins(ScalaJSPlugin)
