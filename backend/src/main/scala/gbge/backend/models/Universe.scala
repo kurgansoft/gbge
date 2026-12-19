@@ -569,8 +569,8 @@ case class Universe(
   ): FrontendUniverse = {
     val role: Option[Int] =
       playerId
-        .flatMap(pi => humanPlayers.find(_._2.id == pi))
-        .flatMap(_._2.role)
+        .flatMap(pi => playersAndBots.find(_.id == pi))
+        .flatMap(_.role)
     FrontendUniverse(
       selectedGame,
       game.map[FrontendGame[?, ?]](_.toFrontendGame(role)),
