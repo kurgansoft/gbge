@@ -46,7 +46,11 @@ object BotScreens {
       bot: Bot,
       botStrategies: Map[Int, BotStrategy[?]],
       availableRoles: List[GameRole]
-  )(eventHandler: EventLoop.EventHandler[DispatchActionWithToken]) =
+  )(eventHandler: EventLoop.EventHandler[DispatchActionWithToken]) = {
+    val selectedStrategyDescription = bot.strategyNumber
+      .flatMap(botStrategies.get)
+      .map(_.description)
+
     div(
       `class` := "d-flex flex-column w-100",
       div(
@@ -56,34 +60,50 @@ object BotScreens {
           span(`class` := "badge bg-success", "LIVE")
         else TagMod.empty
       ),
+      selectedStrategyDescription
+        .map(description =>
+          div(
+            marginLeft := "-10px",
+            `class` := "d-flex align-items-center mb-1",
+            span(
+              `class` := "badge rounded-pill bg-success",
+              title := description,
+              "i"
+            )
+          )
+        )
+        .getOrElse(TagMod.empty),
       div(
         `class` := "d-flex align-items-center gap-2",
-        select(
-          `class` := "form-select flex-grow-1",
-          aria.label := s"Select strategy for ${bot.displayName}",
-          disabled := bot.role.isDefined,
-          defaultValue := bot.strategyNumber.map(_.toString).getOrElse(""),
-          onChange ==> { (e: ReactEventFrom[HTMLSelectElement]) =>
-            Callback {
-              val selectedStrategyNumber = e.target.value
-              if (selectedStrategyNumber.nonEmpty)
-                eventHandler(
-                  DispatchActionWithToken(
-                    AddStrategyToBot(bot.id, selectedStrategyNumber.toInt)
+        div(
+          `class` := "position-relative flex-grow-1",
+          select(
+            `class` := "form-select w-100",
+            aria.label := s"Select strategy for ${bot.displayName}",
+            disabled := bot.role.isDefined,
+            defaultValue := bot.strategyNumber.map(_.toString).getOrElse(""),
+            onChange ==> { (e: ReactEventFrom[HTMLSelectElement]) =>
+              Callback {
+                val selectedStrategyNumber = e.target.value
+                if (selectedStrategyNumber.nonEmpty)
+                  eventHandler(
+                    DispatchActionWithToken(
+                      AddStrategyToBot(bot.id, selectedStrategyNumber.toInt)
+                    )
                   )
+              }
+            },
+            option(value := "", disabled := true, "Select a strategy"),
+            botStrategies.toList
+              .sortBy(_._1)
+              .map { case (strategyNumber, strategy) =>
+                option(
+                  value := strategyNumber,
+                  strategy.name
                 )
-            }
-          },
-          option(value := "", disabled := true, "Select a strategy"),
-          botStrategies.toList
-            .sortBy(_._1)
-            .map { case (strategyNumber, strategy) =>
-              option(
-                value := strategyNumber,
-                s"${strategy.name}: ${strategy.description}"
-              )
-            }
-            .toTagMod
+              }
+              .toTagMod
+          )
         ),
         select(
           `class` := "form-select flex-grow-1",
@@ -124,6 +144,7 @@ object BotScreens {
         )
       )
     )
+  }
 
   private def botRow(
       bot: Bot,
