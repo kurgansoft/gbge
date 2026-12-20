@@ -35,7 +35,7 @@ lazy val backend = project.in(file("backend")).settings(
   Compile / packageSrc / publishArtifact := true,
   scalacOptions ++= Seq("-experimental"),
   libraryDependencies ++= Seq(
-    "dev.zio" %% "zio-http" % "3.12.0",
+    "dev.zio" %% "zio-http" % "3.12.1",
     "com.lihaoyi" %% "os-lib" % "0.11.10",
     "dev.zio" %% "zio-mock" % "1.0.0-RC12"
   ),
