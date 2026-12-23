@@ -18,6 +18,85 @@ import uiglue.EventLoop
 
 object BotScreens {
 
+  def botScreen(
+      state: ClientState,
+      eventHandler: EventLoop.EventHandler[GeneralEvent | PlayerEvent]
+  ) = {
+    val frontendUniverse = state.frontendUniverse.get
+    val bots =
+      frontendUniverse.playersAndBots.filter(_.isBot).asInstanceOf[List[Bot]]
+    val availableRoles: List[GameRole] =
+      frontendUniverse.availableRoles.toList.sortBy(_.roleId)
+
+    val botStrategies: Map[Int, BotStrategy[?]] =
+      state.getPropsOfTheCurrentGame.map(_.botStrategies).getOrElse(Map.empty)
+
+    div(
+      `class` := "container py-4 d-flex flex-column",
+      height := "100%",
+      minHeight := "0",
+      div(
+        `class` := "d-flex align-items-center mb-4",
+        button(
+          `class` := "btn btn-outline-light me-3",
+          "<-",
+          onClick --> Callback {
+            eventHandler(CHANGE_TO_TAB(3))
+          }
+        ),
+        h1(`class` := "mb-0", color := "yellow", "Manage bots")
+      ),
+      div(
+        `class` := "card mx-auto d-flex flex-column flex-grow-1 w-100",
+        maxWidth := "600px",
+        minHeight := "0",
+        div(
+          `class` := "card-body d-flex flex-column",
+          minHeight := "0",
+          h2(`class` := "card-title", "Current bots"),
+          p(
+            `class` := "text-muted",
+            s"${bots.size} ${
+                if (bots.size == 1) "bot" else "bots"
+              } in this room"
+          ),
+          if (bots.isEmpty)
+            p(`class` := "text-muted mb-4", "No bots have been added yet.")
+          else
+            ul(
+              `class` := "list-unstyled mb-4 flex-grow-1",
+              minHeight := "0",
+              overflowY := "auto",
+              bots
+                .map(bot =>
+                  li(
+                    `class` := "card mb-3",
+                    div(
+                      `class` := "card-body",
+                      botStrategies.size match {
+                        case 0 => botRow0(bot)(eventHandler)
+                        case _ =>
+                          botRow1(bot, botStrategies, availableRoles)(
+                            eventHandler
+                          )
+                      }
+                    )
+                  )
+                )
+                .toTagMod
+            ),
+          button(
+            `class` := "btn btn-primary w-100",
+            "ADD BOT",
+            onClick --> Callback {
+              eventHandler(DispatchActionWithToken(AddBot))
+            }
+          )
+        )
+      )
+    )
+  }
+
   private def botRow0(
       bot: Bot
   )(eventHandler: EventLoop.EventHandler[DispatchActionWithToken]) =
@@ -256,82 +335,4 @@ object BotScreens {
     )
   }
 
-  def botScreen(
-      state: ClientState,
-      eventHandler: EventLoop.EventHandler[GeneralEvent | PlayerEvent]
-  ) = {
-    val frontendUniverse = state.frontendUniverse.get
-    val bots =
-      frontendUniverse.playersAndBots.filter(_.isBot).asInstanceOf[List[Bot]]
-    val availableRoles: List[GameRole] =
-      frontendUniverse.availableRoles.toList.sortBy(_.roleId)
-
-    val botStrategies: Map[Int, BotStrategy[?]] =
-      state.getPropsOfTheCurrentGame.map(_.botStrategies).getOrElse(Map.empty)
-
-    div(
-      `class` := "container py-4 d-flex flex-column",
-      height := "100%",
-      minHeight := "0",
-      div(
-        `class` := "d-flex align-items-center mb-4",
-        button(
-          `class` := "btn btn-outline-light me-3",
-          "<-",
-          onClick --> Callback {
-            eventHandler(CHANGE_TO_TAB(3))
-          }
-        ),
-        h1(`class` := "mb-0", color := "yellow", "Manage bots")
-      ),
-      div(
-        `class` := "card mx-auto d-flex flex-column flex-grow-1 w-100",
-        maxWidth := "600px",
-        minHeight := "0",
-        div(
-          `class` := "card-body d-flex flex-column",
-          minHeight := "0",
-          h2(`class` := "card-title", "Current bots"),
-          p(
-            `class` := "text-muted",
-            s"${bots.size} ${
-                if (bots.size == 1) "bot" else "bots"
-              } in this room"
-          ),
-          if (bots.isEmpty)
-            p(`class` := "text-muted mb-4", "No bots have been added yet.")
-          else
-            ul(
-              `class` := "list-unstyled mb-4 flex-grow-1",
-              minHeight := "0",
-              overflowY := "auto",
-              bots
-                .map(bot =>
-                  li(
-                    `class` := "card mb-3",
-                    div(
-                      `class` := "card-body",
-                      botStrategies.size match {
-                        case 0 => botRow0(bot)(eventHandler)
-                        case _ =>
-                          botRow1(bot, botStrategies, availableRoles)(
-                            eventHandler
-                          )
-                      }
-                    )
-                  )
-                )
-                .toTagMod
-            ),
-          button(
-            `class` := "btn btn-primary w-100",
-            "ADD BOT",
-            onClick --> Callback {
-              eventHandler(DispatchActionWithToken(AddBot))
-            }
-          )
-        )
-      )
-    )
-  }
 }

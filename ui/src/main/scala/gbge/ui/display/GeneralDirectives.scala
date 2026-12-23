@@ -50,8 +50,8 @@ object GeneralDirectives {
       frontendGame: FrontendGame[?, ?],
       eventHandler: EventLoop.EventHandler[Event]
   ): TagOf[Div] = {
-    val allTheRoles = frontendGame.allPossibleRoles
-    val availableRoles = allTheRoles.filterNot(role2 =>
+    val activeRoles = frontendGame.activeRoles
+    val availableRoles = activeRoles.filterNot(role2 =>
       players.exists(_.role.contains(role2.roleId))
     )
     div(
@@ -63,7 +63,7 @@ object GeneralDirectives {
         div(
           br,
           div(
-            "Your role: " + allTheRoles
+            "Your role: " + activeRoles
               .find(role => you.role.contains(role.roleId))
               .get
           ),
