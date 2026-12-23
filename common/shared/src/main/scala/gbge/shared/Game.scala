@@ -8,6 +8,6 @@ trait Game[GR <: GameRole, GA <: GameAction] {
   val minPlayerNumber: Int
   val maxPlayerNumber: Int
 
-  val allPossibleRoles: Set[GR]
-  val activeRoles: Set[GR]
+  val allPossibleRoles: List[GR]
+  val activeRoles: List[GR]
 }

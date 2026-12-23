@@ -12,8 +12,8 @@ abstract class AbstractChatGame(
   override val minPlayerNumber: Int = 1
   override val maxPlayerNumber: Int = 6
 
-  override val allPossibleRoles: Set[Speaker] =
-    Set(Speaker(1), Speaker(2), Speaker(3), Speaker(4), Speaker(5), Speaker(6))
+  override val allPossibleRoles: List[Speaker] =
+    List(Speaker(1), Speaker(2), Speaker(3), Speaker(4), Speaker(5), Speaker(6))
 
-  override val activeRoles: Set[Speaker] = allPossibleRoles
+  override val activeRoles: List[Speaker] = allPossibleRoles
 }

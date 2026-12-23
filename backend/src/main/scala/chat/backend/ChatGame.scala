@@ -24,7 +24,7 @@ case class ChatGame(
     if (activeRoles.contains(gameRole))
       Right(this)
     else
-      Right(setActiveRoles(activeRoles + gameRole))
+      Right(setActiveRoles(activeRoles.toSet + gameRole))
   }
 
   override def reduce(

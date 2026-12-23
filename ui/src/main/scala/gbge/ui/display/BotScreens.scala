@@ -12,8 +12,10 @@ import gbge.shared.{Bot, FrontendUniverse, GameRole}
 import gbge.ui.eps.player.ClientState
 import japgolly.scalajs.react.*
 import japgolly.scalajs.react.ReactEventFrom
+import japgolly.scalajs.react.vdom.TagOf
 import japgolly.scalajs.react.vdom.all.*
 import org.scalajs.dom.HTMLSelectElement
+import org.scalajs.dom.html.Div
 import uiglue.EventLoop
 
 object BotScreens {
@@ -21,12 +23,12 @@ object BotScreens {
   def botScreen(
       state: ClientState,
       eventHandler: EventLoop.EventHandler[GeneralEvent | PlayerEvent]
-  ) = {
+  ): TagOf[Div] = {
     val frontendUniverse = state.frontendUniverse.get
     val bots =
       frontendUniverse.playersAndBots.filter(_.isBot).asInstanceOf[List[Bot]]
     val availableRoles: List[GameRole] =
-      frontendUniverse.availableRoles.toList.sortBy(_.roleId)
+      frontendUniverse.availableRoles.sortBy(_.roleId)
 
     val botStrategies: Map[Int, BotStrategy[?]] =
       state.getPropsOfTheCurrentGame.map(_.botStrategies).getOrElse(Map.empty)
@@ -76,7 +78,9 @@ object BotScreens {
                       botStrategies.size match {
                         case 0 => botRow0(bot)(eventHandler)
                         case _ =>
-                          botRow1(bot, botStrategies, availableRoles)(
+                          val ar: List[GameRole] = frontendUniverse
+                            .availableRolesPlusRoleOfPlayerWithId(bot.id)
+                          botRow1(bot, botStrategies, ar)(
                             eventHandler
                           )
                       }

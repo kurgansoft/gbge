@@ -5,14 +5,28 @@ trait AbstractUniverse {
   val game: Option[Game[?, ?]]
   val playersAndBots: List[Player]
 
-  lazy val availableRoles: Set[GameRole] = game match {
-    case None               => Set.empty
+  lazy val availableRoles: List[GameRole] = game match {
+    case None               => List.empty
     case Some(selectedGame) =>
       val roleIds: Set[Int] =
-        selectedGame.activeRoles.map(_.roleId) -- playersAndBots.flatMap(_.role)
+        selectedGame.activeRoles.map(_.roleId).toSet -- playersAndBots.flatMap(
+          _.role
+        )
       selectedGame.activeRoles
         .filter(role => roleIds.contains(role.roleId))
-        .asInstanceOf[Set[GameRole]]
+  }
 
+  def availableRolesPlusRoleOfPlayerWithId(id: Int): List[GameRole] = {
+    val playersRoleId = playersAndBots.find(_.id == id).flatMap(_.role)
+    game match {
+      case None               => List.empty
+      case Some(selectedGame) =>
+        val roleIds: Set[Int] =
+          selectedGame.activeRoles
+            .map(_.roleId)
+            .toSet -- playersAndBots.filterNot(_.id == id).flatMap(_.role)
+        selectedGame.activeRoles
+          .filter(role => roleIds.contains(role.roleId))
+    }
   }
 }

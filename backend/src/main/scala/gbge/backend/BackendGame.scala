@@ -30,7 +30,7 @@ trait BackendGame[GR <: GameRole, GA <: GameAction, FG <: FrontendGame[GR, GA]]
     if (activeRoles.contains(gameRole))
       Right(this)
     else if (state == NOT_STARTED)
-      Right(setActiveRoles(activeRoles + gameRole))
+      Right(setActiveRoles(activeRoles.toSet + gameRole))
     else
       Left(
         GeneralFailure(
@@ -46,7 +46,7 @@ trait BackendGame[GR <: GameRole, GA <: GameAction, FG <: FrontendGame[GR, GA]]
         if (state == IN_PROGRESS)
           this
         else
-          setActiveRoles(activeRoles - gameRole)
+          setActiveRoles(activeRoles.toSet - gameRole)
     }
   }
 
