@@ -33,6 +33,17 @@ case class StaticRoutes(
   private val mainJSRoute: Route[Any, Nothing] =
     Method.GET / "main.js" -> mainJSHandler
 
+  private val mainJSMapRoutes: Routes[Any, Nothing] =
+    devStaticRouteOptions match {
+      case Some(options) =>
+        val handler = Handler
+          .fromFile(new File(options.mainFilePath + ".map"))
+          .mapError(_ => Response.notFound)
+        Routes(Method.GET / "ui-fastopt.js.map" -> handler)
+      case None =>
+        Routes.empty
+    }
+
   private val resourceRoutes =
     Routes.empty @@ Middleware.serveResources(Path.empty, "gbge/ui")
 
@@ -51,7 +62,9 @@ case class StaticRoutes(
   }
 
   val allStaticRoutes =
-    Routes(redirect1, redirect2, mainJSRoute, tmRedirect) ++ staticAssetsRoute
+    Routes(redirect1, redirect2, mainJSRoute, tmRedirect) ++
+      mainJSMapRoutes ++
+      staticAssetsRoute
 
 }
 
